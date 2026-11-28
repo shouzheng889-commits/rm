@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<title>请输入密码</title>
+<style>
+:root { --ink: #f4ead9; --ink-3: #a99880; --acc: #ec9a6c; --acc-deep: #2b1208; --panel: rgba(16, 14, 13, 0.86);
+  --line: rgba(236, 154, 108, 0.28); --bg: #0a0908; --err: #ffa48f; color-scheme: dark; }
+html, body { margin: 0; height: 100%; }
+body { background: radial-gradient(ellipse at 50% 30%, #2a1c13 0%, var(--bg) 70%); color: var(--ink);
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", system-ui, sans-serif;
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.card { width: 100%; max-width: 360px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+  padding: 28px 24px 22px; box-sizing: border-box; box-shadow: 0 18px 60px rgba(0, 0, 0, 0.5); }
+h1 { font-size: 20px; font-weight: 600; margin: 0 0 18px; letter-spacing: 0.04em; }
+input.pw { width: 100%; box-sizing: border-box; font-size: 18px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.35); color: var(--ink); outline: none; letter-spacing: 0.06em; }
+input.pw:focus { border-color: var(--acc); }
+label.rem { display: flex; gap: 8px; align-items: center; margin: 14px 0 18px; color: var(--ink-3); font-size: 15px; }
+label.rem input { width: 18px; height: 18px; accent-color: var(--acc); }
+button { width: 100%; font-size: 17px; font-family: inherit; padding: 12px; border-radius: 12px; border: 0; background: var(--acc);
+  color: var(--acc-deep); font-weight: 600; cursor: pointer; }
+button:disabled { opacity: 0.55; cursor: default; }
+.msg { min-height: 1.4em; margin-top: 12px; color: var(--err); font-size: 15px; }
+.st { color: var(--ink-3); font-size: 15px; }
+.bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-top: 14px; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--acc); transition: width 0.2s; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="card">
+  <form id="f" autocomplete="off" hidden>
+    <h1>请输入密码</h1>
+    <input id="pw" class="pw" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="密码">
+    <label class="rem"><input id="rem" type="checkbox" checked> 记住这台设备</label>
+    <button id="go" type="submit">进入</button>
+    <div id="msg" class="msg" role="alert"></div>
+  </form>
+  <div id="ld">
+    <div id="st" class="st">正在打开…</div>
+    <div class="bar"><i id="bar"></i></div>
+    <div id="msg2" class="msg" role="alert"></div>
+  </div>
+</div>
+<script>
+// The lock page of his own link (build_site.py). Everything of the game is in e/*.bin, encrypted with AES-256-GCM; the key is
+// PBKDF2-SHA256 of the password (letters and digits only, lower case) with the salt and iterations of m.json. The right password (or a
+// key remembered on this device) decrypts the page and its data scripts; the page is then written over this one (document.write), its
+// <script src="data/..."> tags pointing at the decrypted data. All names stay inside this function: the game's own top-level names
+// must not meet any of ours.
+(function () {
+  'use strict';
+  var KEY = 'rm-site-k', POOL = 3;
+  var el = function (id) { return document.getElementById(id); };
+  var subtle = window.crypto && window.crypto.subtle;
+  var man = null;
+  function b64d(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function b64e(u) { var s = ''; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
+  function norm(p) { try { p = p.normalize('NFKC'); } catch (e) {} return p.toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  function put(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function showForm() { el('ld').hidden = true; el('f').hidden = false; try { el('pw').focus(); } catch (e) {} }
+  function showLoad(t) { el('f').hidden = true; el('ld').hidden = false; el('st').textContent = t; }
+  function fail(err) {
+    showLoad('');
+    el('msg2').textContent = '没有打开，请检查网络后刷新页面';
+    if (window.console) console.error(err);
+  }
+  function manifest() {
+    if (man) return Promise.resolve(man);
+    // never from the cache: after an update the old file names are gone
+    return fetch('m.json', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('m.json ' + r.status);
+      return r.json();
+    }).then(function (m) { man = m; return m; });
+  }
+  function check(key, m) {
+    return subtle.decrypt({ name: 'AES-GCM', iv: b64d(m.chk.iv) }, key, b64d(m.chk.ct)).then(function () { return true; }, function () { return false; });
+  }
+  function derive(pw, m) {
+    return subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']).then(function (base) {
+      return subtle.deriveKey({ name: 'PBKDF2', salt: b64d(m.salt), iterations: m.it, hash: 'SHA-256' }, base,
+        { name: 'AES-GCM', length: 256 }, true, ['decrypt']);
+    });
+  }
+  function bytes(f, n, onp) {
+    return fetch(f).then(function (r) {
+      if (!r.ok) throw new Error(f + ' ' + r.status);
+      if (!r.body || !r.body.getReader) return r.arrayBuffer().then(function (b) { onp(b.byteLength); return new Uint8Array(b); });
+      var buf = new Uint8Array(n), off = 0, rd = r.body.getReader();
+      function pump() {
+        return rd.read().then(function (x) {
+          if (x.done) return off === buf.length ? buf : buf.subarray(0, off);
+          var c = x.value;
+          if (off + c.length > buf.length) { var nb = new Uint8Array(Math.max(buf.length * 2, off + c.length)); nb.set(buf.subarray(0, off)); buf = nb; }
+          buf.set(c, off); off += c.length; onp(c.length);
+          return pump();
+        });
+      }
+      return pump();
+    });
+  }
+  function run(key, m) {
+    showLoad('正在加载… 0%');
+    var items = [m.page].concat(m.data), total = 0, got = 0, urls = {}, page = null, next = 0;
+    items.forEach(function (d) { total += d.n; });
+    function onp(k) {
+      got += k;
+      var p = Math.min(1, got / total);
+      el('bar').style.width = (p * 100).toFixed(1) + '%';
+      el('st').textContent = '正在加载… ' + Math.round(p * 100) + '%';
+    }
+    function one(d) {
+      return bytes(d.f, d.n, onp).then(function (ct) {
+        return subtle.decrypt({ name: 'AES-GCM', iv: b64d(d.iv) }, key, ct);
+      }).then(function (pt) {
+        if (d === m.page) page = pt;
+        else urls[d.name] = URL.createObjectURL(new Blob([pt], { type: 'text/javascript' }));
+      });
+    }
+    function worker() {
+      if (next >= items.length) return Promise.resolve();
+      var d = items[next++];
+      return one(d).then(worker);
+    }
+    var ws = [];
+    for (var i = 0; i < POOL; i++) ws.push(worker());
+    return Promise.all(ws).then(function () {
+      el('st').textContent = '正在打开…';
+      var html = new TextDecoder().decode(page);
+      page = null;
+      html = html.replace(/<script src="data\/([^"]+)"><\/script>/g, function (all, name) {
+        return urls[name] ? '<script src="' + urls[name] + '"><\/script>' : all;
+      });
+      setTimeout(function () { document.open(); document.write(html); document.close(); html = null; }, 30);
+    });
+  }
+  el('f').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var pw = norm(el('pw').value);
+    if (!pw) return;
+    el('go').disabled = true; el('go').textContent = '请稍候…'; el('msg').textContent = '';
+    function again(t) { showForm(); el('go').disabled = false; el('go').textContent = '进入'; el('msg').textContent = t; }
+    manifest().then(function (m) {
+      return derive(pw, m).then(function (key) {
+        return check(key, m).then(function (ok) {
+          if (!ok) { again('密码不对，再试一次'); return; }
+          if (!el('rem').checked) return run(key, m);
+          return subtle.exportKey('raw', key).then(function (raw) { put(KEY, b64e(new Uint8Array(raw))); return run(key, m); });
+        });
+      });
+    }).catch(function (err) { again('没有打开，请检查网络后再试'); if (window.console) console.error(err); });
+  });
+  if (!subtle || !window.fetch || !window.TextDecoder || !window.Promise) {
+    showForm(); el('go').disabled = true;
+    el('msg').textContent = '这个浏览器打不开，请换一个（比如 Chrome、Safari）';
+    return;
+  }
+  var saved = get(KEY);
+  if (!saved) { showForm(); return; }
+  manifest().then(function (m) {
+    var raw = null;
+    try { raw = b64d(saved); } catch (e) {}
+    var imp = raw ? subtle.importKey('raw', raw, { name: 'AES-GCM' }, true, ['decrypt']).then(null, function () { return null; }) : Promise.resolve(null);
+    return imp.then(function (key) {
+      if (!key) { put(KEY, null); showForm(); return; }
+      return check(key, m).then(function (ok) {
+        if (!ok) { put(KEY, null); showForm(); return; }      // (the password was changed)
+        return run(key, m);
+      });
+    });
+  }).catch(fail);
+})();
+</script>
+</body>
+</html>
