@@ -65,6 +65,17 @@ button:disabled { opacity: 0.55; cursor: default; }
   function norm(p) { try { p = p.normalize('NFKC'); } catch (e) {} return p.toLowerCase().replace(/[^a-z0-9]/g, ''); }
   function put(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  // (28 Nov) Phones: an icon on the home screen can open in a window that keeps no storage - his phone asked for the password at
+  // every start from the icon, while the browser itself remembered. So on phones the remembered key is also written into the
+  // address after '#k' (hex, so the game's own tests of the address for 'mobile' / 'touch' / 'debug' never match it): an icon made
+  // from that page carries the key and opens without the password. On computers the address stays clean.
+  var PHONE = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS|OpenHarmony/i.test(navigator.userAgent || '') ||
+    (/Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1);
+  function hexe(u) { var s = ''; for (var i = 0; i < u.length; i++) s += (u[i] < 16 ? '0' : '') + u[i].toString(16); return s; }
+  function hexd(s) { var u = new Uint8Array(s.length / 2); for (var i = 0; i < u.length; i++) u[i] = parseInt(s.substr(2 * i, 2), 16); return u; }
+  function address(h) { try { history.replaceState(null, '', location.pathname + location.search + h); } catch (e) {} }
+  function keep(raw) { put(KEY, b64e(raw)); if (PHONE) address('#k' + hexe(raw)); }
+  function forget() { put(KEY, null); if (/^#k/.test(location.hash || '')) address(''); }
   function showForm() { el('ld').hidden = true; el('f').hidden = false; try { el('pw').focus(); } catch (e) {} }
   function showLoad(t) { el('f').hidden = true; el('ld').hidden = false; el('st').textContent = t; }
   function fail(err) {
@@ -152,7 +163,7 @@ button:disabled { opacity: 0.55; cursor: default; }
         return check(key, m).then(function (ok) {
           if (!ok) { again('密码不对，再试一次'); return; }
           if (!el('rem').checked) return run(key, m);
-          return subtle.exportKey('raw', key).then(function (raw) { put(KEY, b64e(new Uint8Array(raw))); return run(key, m); });
+          return subtle.exportKey('raw', key).then(function (raw) { keep(new Uint8Array(raw)); return run(key, m); });
         });
       });
     }).catch(function (err) { again('没有打开，请检查网络后再试'); if (window.console) console.error(err); });
@@ -162,16 +173,17 @@ button:disabled { opacity: 0.55; cursor: default; }
     el('msg').textContent = '这个浏览器打不开，请换一个（比如 Chrome、Safari）';
     return;
   }
-  var saved = get(KEY);
-  if (!saved) { showForm(); return; }
+  // the key from the address (an icon on a phone's home screen) or remembered by this browser
+  var hk = /^#k([0-9a-f]{64})$/.exec(location.hash || ''), saved = get(KEY), raw = null;
+  if (hk) raw = hexd(hk[1]);
+  else if (saved) { try { raw = b64d(saved); } catch (e) { raw = null; } }
+  if (!raw) { showForm(); return; }
   manifest().then(function (m) {
-    var raw = null;
-    try { raw = b64d(saved); } catch (e) {}
-    var imp = raw ? subtle.importKey('raw', raw, { name: 'AES-GCM' }, true, ['decrypt']).then(null, function () { return null; }) : Promise.resolve(null);
-    return imp.then(function (key) {
-      if (!key) { put(KEY, null); showForm(); return; }
+    return subtle.importKey('raw', raw, { name: 'AES-GCM' }, true, ['decrypt']).then(null, function () { return null; }).then(function (key) {
+      if (!key) { forget(); showForm(); return; }
       return check(key, m).then(function (ok) {
-        if (!ok) { put(KEY, null); showForm(); return; }      // (the password was changed)
+        if (!ok) { forget(); showForm(); return; }            // (the password was changed)
+        keep(raw);
         return run(key, m);
       });
     });
