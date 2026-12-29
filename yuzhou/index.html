@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="color-scheme" content="dark">
+<title>禹州 · 私人漫游</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px;
+background:radial-gradient(ellipse 66% 80% at 50% 5%,#142849 0%,#0a111f 62%,#06090f 100%);color:#eff5ff;
+font:15px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{width:min(100%,356px);text-align:center;animation:open .6s ease-out}
+@keyframes open{from{opacity:0;transform:translateY(5px)}}
+@media(prefers-reduced-motion:reduce){main{animation:none}}
+svg{width:160px;color:#99bfff;height:60px}
+h1{font:500 50px/1.28 "Songti SC","STSong","Noto Serif CJK SC",serif;margin:12px 0 7px;letter-spacing:.23em;text-indent:.23em}
+.roman{font-size:11px;color:#91aed9;letter-spacing:.42em;text-indent:.42em;margin-bottom:44px}
+form{text-align:left}input,button{font:inherit}label{cursor:pointer}
+#pw,button{display:block;width:100%;height:50px;border-radius:10px}
+#pw{padding:0 16px;background:#060a12a8;border:1px solid #ffffff36;outline:none;color:inherit;letter-spacing:.14em;font-size:17px}
+#pw::placeholder{letter-spacing:.05em;font-size:15px;color:#94a3ba}
+#pw:focus{border-color:#87b3ff;box-shadow:0 0 0 3px #548df51c}
+.rem{display:flex;align-items:center;gap:8px;margin:17px 0 22px;font-size:14px;color:#b1bfda;width:fit-content}
+#rem{accent-color:#92bbff;width:16px;height:16px;margin:0}
+button{color:#061736;background:#94bcff;border:0;letter-spacing:.12em;text-indent:.12em;font-weight:650;cursor:pointer}
+button:hover{background:#accbff}button:disabled{opacity:.55;cursor:progress}
+#msg{min-height:24px;margin-top:12px;color:#ffb5ab;font-size:14px;text-align:center}
+#state{min-height:184px;color:#b4cdf3;font-size:15px;letter-spacing:.1em}
+progress{display:block;width:100%;accent-color:#90baff;height:6px;margin:22px 0}
+</style>
+</head>
+<body>
+<main>
+<svg viewBox="0 0 180 65" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<circle cx="106" cy="21" r="13" fill="#aecfff" stroke="none"/>
+<path d="M5 42Q21 39 38 29T70 26L90 35M84 38L93 34Q101 31 109 34L129 26Q139 22 149 31L175 42" opacity=".56"/>
+<path d="M23 45H57Q90 19 123 45H157M62 45Q69 43 75 40Q90 32 105 40Q112 43 118 45M51 50H100M106 50H136M73 55H114M81 60H95"/>
+</svg>
+<h1>禹州</h1>
+<div class="roman" lang="en">YUZHOU</div>
+<form id="gate" autocomplete="off">
+<input id="pw" type="password" placeholder="请输入漫游密码" aria-label="漫游密码" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="256">
+<label class="rem"><input id="rem" type="checkbox">记住这台设备</label>
+<button id="go" type="submit">进入禹州</button>
+<div id="msg" role="alert"></div>
+</form>
+<div id="state" role="status" hidden><span id="status"></span><progress id="progress" max="1"></progress></div>
+<noscript>需要开启 JavaScript 才能打开。</noscript>
+</main>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id), storage='yuzhou:site-key:1';
+const b64=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+const save=value=>{try{if(value)localStorage.setItem(storage,value);else localStorage.removeItem(storage)}catch{}};
+const show=t=>{$('state').hidden=false;$('gate').hidden=true;$('status').textContent=t};
+const alertUser=t=>{$('gate').hidden=false;$('state').hidden=true;$('go').disabled=false;$('msg').textContent=t;$('pw').focus()};
+const aad=new TextEncoder().encode('yuzhou/pages/v1');
+async function enter(saved){
+  $('go').disabled=true;
+  const password=$('pw').value.normalize('NFKC').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const remember=!!saved||$('rem').checked;
+  $('pw').value='';$('progress').removeAttribute('value');
+  if(!saved&&!password)return alertUser('请输入漫游密码');
+  show('正在验证…');
+  try{
+    const api=crypto.subtle;
+    const r=await fetch('m.json',{cache:'no-store',credentials:'omit'});
+    if(!r.ok)throw Error();
+    const m=await r.json();
+    if(m.v!==1||m.it<600000||m.it>4000000||!/^e\/[0-9a-f]{24}\.bin$/.test(m.page.f)||!Number.isSafeInteger(m.page.n)||m.page.n<17||m.page.n>100000000)throw Error();
+    const open=(k,iv,ct)=>api.decrypt({name:'AES-GCM',iv:b64(iv),additionalData:aad},k,ct);
+    let key;
+    if(saved){
+      try{key=await api.importKey('raw',b64(saved),'AES-GCM',false,['decrypt'])}catch{save(null);return alertUser('请重新输入密码')}
+    }else{
+      const input=await api.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+      key=await api.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64(m.salt),iterations:m.it},input,{name:'AES-GCM',length:256},remember,['decrypt']);
+    }
+    try{await open(key,m.chk.iv,b64(m.chk.ct))}catch{save(null);return alertUser(saved?'请重新输入密码':'密码不对，请重试')}
+    show('正在加载禹州…');
+    const page=await fetch(m.page.f,{credentials:'omit'});
+    if(!page.ok)throw Error();
+    let data;
+    if(page.body&&page.body.getReader){
+      const reader=page.body.getReader();
+      data=new Uint8Array(m.page.n);
+      let offset=0;
+      for(;;){
+        const {done,value}=await reader.read();
+        if(done)break;
+        data.set(value,offset);offset+=value.byteLength;
+        $('progress').value=offset/data.length;
+      }
+      if(offset!==data.length)throw Error();
+    }else data=new Uint8Array(await page.arrayBuffer());
+    if(data.length!==m.page.n)throw Error();
+    const raw=await open(key,m.page.iv,data);
+    show('正在打开…');
+    const stream=new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const html=await new Response(stream).text();
+    if(!html.startsWith('<!doctype html>'))throw Error();
+    if(remember&&!saved)save(btoa(String.fromCharCode(...new Uint8Array(await api.exportKey('raw',key)))));
+    if(!remember)save(null);
+    document.open();document.write(html);document.close();
+  }catch{alertUser('加载失败，请检查网络并刷新后重试')}
+}
+$('gate').addEventListener('submit',e=>{e.preventDefault();if(!$('go').disabled)enter(null)});
+if(!window.crypto?.subtle||!window.DecompressionStream){alertUser('请用新版 Safari、Chrome 或 Edge 打开');$('go').disabled=true;return}
+let saved=null;
+try{saved=localStorage.getItem(storage)}catch{}
+if(saved)enter(saved);
+})();
+</script>
+</body>
+</html>
