@@ -117,6 +117,29 @@ button:disabled { opacity: 0.55; cursor: default; }
       return pump();
     });
   }
+  // (4.2) The encrypted parts stay in this browser. A part's name is made from what is in it: a part that is here once is the same for ever, so it needs no question to the server and only what is new comes over the net.
+  // What is kept is as encrypted as on the server, the password is asked for as always. A part that does not open is fetched again; parts that the list no longer names go. A browser that keeps nothing (private window, full disk) loads as before.
+  var BOX = null, named = {}, puts = [];
+  function box() { if (!BOX) BOX = (window.caches ? caches.open('rm-parts ' + location.pathname) : Promise.resolve(null)).then(null, function () { return null; }); return BOX; }
+  function slot(f) { return location.origin + '/rm-part/' + f.split('/').pop(); }
+  function stored(f, n, onp, net) {
+    var s = slot(f); named[s] = 1;
+    return box().then(function (c) {
+      if (!c || net) return null;
+      return caches.match(s).then(function (r) { return r ? r.arrayBuffer() : null; }).then(function (b) { return b && b.byteLength === n ? new Uint8Array(b) : null; }, function () { return null; });
+    }).then(function (b) {
+      if (b) { onp(n); return b; }
+      return bytes(f, n, onp).then(function (u) {
+        if (u.length === n) puts.push(box().then(function (c) { return c && c.put(s, new Response(new Blob([u]))); }).then(null, function () {}));
+        return u;
+      });
+    });
+  }
+  function tidy() {      // all parts are here: the new ones are written down (at most two seconds), what is not named any more goes
+    return Promise.race([Promise.all(puts), new Promise(function (r) { setTimeout(r, 2000); })]).then(box).then(function (c) {
+      return c && c.keys().then(function (ks) { ks.forEach(function (k) { if (!named[k.url]) c.delete(k); }); });
+    }).then(null, function () {});
+  }
   function run(key, m) {
     showLoad('正在加载… 0%');
     var items = [m.page].concat(m.patch ? [m.patch] : [], m.data), total = 0, got = 0, urls = {}, page = null, patch = null, next = 0;
@@ -129,11 +152,11 @@ button:disabled { opacity: 0.55; cursor: default; }
     }
     function one(d) {
       // Join only ciphertext. The original AES-GCM authentication still covers the entire page.
-      function encrypted() {
-        if (!d.parts) return bytes(d.f, d.n, onp);
+      function encrypted(net) {
+        if (!d.parts) return stored(d.f, d.n, onp, net);
         var buf = new Uint8Array(d.n), off = 0;
         return d.parts.reduce(function (ready, part) {
-          return ready.then(function () { return bytes(part.f, part.n, onp); }).then(function (chunk) {
+          return ready.then(function () { return stored(part.f, part.n, onp, net); }).then(function (chunk) {
             if (chunk.length !== part.n) throw new Error('incomplete part');
             buf.set(chunk, off); off += chunk.length;
           });
@@ -142,8 +165,12 @@ button:disabled { opacity: 0.55; cursor: default; }
           return buf;
         });
       }
-      return encrypted().then(function (ct) {
-        return subtle.decrypt({ name: 'AES-GCM', iv: b64d(d.iv) }, key, ct);
+      function opened(net) {
+        return encrypted(net).then(function (ct) { return subtle.decrypt({ name: 'AES-GCM', iv: b64d(d.iv) }, key, ct); });
+      }
+      return opened(false).then(null, function () { return opened(true); }).then(function (pt) {
+        // packed before it was encrypted: a third less to load
+        return d.z ? new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : pt;
       }).then(function (pt) {
         if (d === m.page) page = pt; else if (d === m.patch) patch = pt;
         else urls[d.name] = URL.createObjectURL(new Blob([pt], { type: 'text/javascript' }));
@@ -156,7 +183,7 @@ button:disabled { opacity: 0.55; cursor: default; }
     }
     var ws = [];
     for (var i = 0; i < POOL; i++) ws.push(worker());
-    return Promise.all(ws).then(function () {
+    return Promise.all(ws).then(tidy).then(function () {
       el('st').textContent = '正在打开…';
       var html = new TextDecoder().decode(page);
       page = null;
