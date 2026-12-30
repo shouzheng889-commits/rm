@@ -3,116 +3,205 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
-<meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="color-scheme" content="dark">
-<title>禹州 · 私人漫游</title>
+<title>请输入密码</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px;
-background:radial-gradient(ellipse 66% 80% at 50% 5%,#142849 0%,#0a111f 62%,#06090f 100%);color:#eff5ff;
-font:15px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
-main{width:min(100%,356px);text-align:center;animation:open .6s ease-out}
-@keyframes open{from{opacity:0;transform:translateY(5px)}}
-@media(prefers-reduced-motion:reduce){main{animation:none}}
-svg{width:160px;color:#99bfff;height:60px}
-h1{font:500 50px/1.28 "Songti SC","STSong","Noto Serif CJK SC",serif;margin:12px 0 7px;letter-spacing:.23em;text-indent:.23em}
-.roman{font-size:11px;color:#91aed9;letter-spacing:.42em;text-indent:.42em;margin-bottom:44px}
-form{text-align:left}input,button{font:inherit}label{cursor:pointer}
-#pw,button{display:block;width:100%;height:50px;border-radius:10px}
-#pw{padding:0 16px;background:#060a12a8;border:1px solid #ffffff36;outline:none;color:inherit;letter-spacing:.14em;font-size:17px}
-#pw::placeholder{letter-spacing:.05em;font-size:15px;color:#94a3ba}
-#pw:focus{border-color:#87b3ff;box-shadow:0 0 0 3px #548df51c}
-.rem{display:flex;align-items:center;gap:8px;margin:17px 0 22px;font-size:14px;color:#b1bfda;width:fit-content}
-#rem{accent-color:#92bbff;width:16px;height:16px;margin:0}
-button{color:#061736;background:#94bcff;border:0;letter-spacing:.12em;text-indent:.12em;font-weight:650;cursor:pointer}
-button:hover{background:#accbff}button:disabled{opacity:.55;cursor:progress}
-#msg{min-height:24px;margin-top:12px;color:#ffb5ab;font-size:14px;text-align:center}
-#state{min-height:184px;color:#b4cdf3;font-size:15px;letter-spacing:.1em}
-progress{display:block;width:100%;accent-color:#90baff;height:6px;margin:22px 0}
+:root { --ink: #f3f0e6; --ink-3: #9ca7aa; --acc: #a6cbe0; --acc-deep: #10232f; --panel: rgba(15, 19, 22, 0.86);
+  --line: rgba(166, 203, 224, 0.28); --bg: #0c1114; --err: #ffb0a0; color-scheme: dark; }
+html, body { margin: 0; height: 100%; }
+body { background: radial-gradient(ellipse at 50% 30%, #1b2c37 0%, var(--bg) 70%); color: var(--ink);
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", system-ui, sans-serif;
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.card { width: 100%; max-width: 360px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+  padding: 28px 24px 22px; box-sizing: border-box; box-shadow: 0 18px 60px rgba(0, 0, 0, 0.5); }
+h1 { font-size: 20px; font-weight: 600; margin: 0 0 18px; letter-spacing: 0.04em; }
+input.pw { width: 100%; box-sizing: border-box; font-size: 18px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.35); color: var(--ink); outline: none; letter-spacing: 0.06em; }
+input.pw:focus { border-color: var(--acc); }
+label.rem { display: flex; gap: 8px; align-items: center; margin: 14px 0 18px; color: var(--ink-3); font-size: 15px; }
+label.rem input { width: 18px; height: 18px; accent-color: var(--acc); }
+button { width: 100%; font-size: 17px; font-family: inherit; padding: 12px; border-radius: 12px; border: 0; background: var(--acc);
+  color: var(--acc-deep); font-weight: 600; cursor: pointer; }
+button:disabled { opacity: 0.55; cursor: default; }
+.msg { min-height: 1.4em; margin-top: 12px; color: var(--err); font-size: 15px; }
+.st { color: var(--ink-3); font-size: 15px; }
+.bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-top: 14px; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--acc); transition: width 0.2s; }
+[hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<main>
-<svg viewBox="0 0 180 65" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<circle cx="106" cy="21" r="13" fill="#aecfff" stroke="none"/>
-<path d="M5 42Q21 39 38 29T70 26L90 35M84 38L93 34Q101 31 109 34L129 26Q139 22 149 31L175 42" opacity=".56"/>
-<path d="M23 45H57Q90 19 123 45H157M62 45Q69 43 75 40Q90 32 105 40Q112 43 118 45M51 50H100M106 50H136M73 55H114M81 60H95"/>
-</svg>
-<h1>禹州</h1>
-<div class="roman" lang="en">YUZHOU</div>
-<form id="gate" autocomplete="off">
-<input id="pw" type="password" placeholder="请输入漫游密码" aria-label="漫游密码" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="256">
-<label class="rem"><input id="rem" type="checkbox">记住这台设备</label>
-<button id="go" type="submit">进入禹州</button>
-<div id="msg" role="alert"></div>
-</form>
-<div id="state" role="status" hidden><span id="status"></span><progress id="progress" max="1"></progress></div>
-<noscript>需要开启 JavaScript 才能打开。</noscript>
-</main>
+<div class="card">
+  <form id="f" autocomplete="off" hidden>
+    <h1>请输入密码</h1>
+    <input id="pw" class="pw" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="密码">
+    <label class="rem"><input id="rem" type="checkbox" checked> 记住这台设备</label>
+    <button id="go" type="submit">进入</button>
+    <div id="msg" class="msg" role="alert"></div>
+  </form>
+  <div id="ld">
+    <div id="st" class="st">正在打开…</div>
+    <div class="bar"><i id="bar"></i></div>
+    <div id="msg2" class="msg" role="alert"></div>
+  </div>
+</div>
 <script>
-(()=>{
-'use strict';
-const $=id=>document.getElementById(id), storage='yuzhou:site-key:1';
-const b64=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
-const save=value=>{try{if(value)localStorage.setItem(storage,value);else localStorage.removeItem(storage)}catch{}};
-const show=t=>{$('state').hidden=false;$('gate').hidden=true;$('status').textContent=t};
-const alertUser=t=>{$('gate').hidden=false;$('state').hidden=true;$('go').disabled=false;$('msg').textContent=t;$('pw').focus()};
-const aad=new TextEncoder().encode('yuzhou/pages/v1');
-async function enter(saved){
-  $('go').disabled=true;
-  const password=$('pw').value.normalize('NFKC').toLowerCase().replace(/[^a-z0-9]/g,'');
-  const remember=!!saved||$('rem').checked;
-  $('pw').value='';$('progress').removeAttribute('value');
-  if(!saved&&!password)return alertUser('请输入漫游密码');
-  show('正在验证…');
-  try{
-    const api=crypto.subtle;
-    const r=await fetch('m.json',{cache:'no-store',credentials:'omit'});
-    if(!r.ok)throw Error();
-    const m=await r.json();
-    if(m.v!==1||m.it<600000||m.it>4000000||!/^e\/[0-9a-f]{24}\.bin$/.test(m.page.f)||!Number.isSafeInteger(m.page.n)||m.page.n<17||m.page.n>100000000)throw Error();
-    const open=(k,iv,ct)=>api.decrypt({name:'AES-GCM',iv:b64(iv),additionalData:aad},k,ct);
-    let key;
-    if(saved){
-      try{key=await api.importKey('raw',b64(saved),'AES-GCM',false,['decrypt'])}catch{save(null);return alertUser('请重新输入密码')}
-    }else{
-      const input=await api.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
-      key=await api.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64(m.salt),iterations:m.it},input,{name:'AES-GCM',length:256},remember,['decrypt']);
-    }
-    try{await open(key,m.chk.iv,b64(m.chk.ct))}catch{save(null);return alertUser(saved?'请重新输入密码':'密码不对，请重试')}
-    show('正在加载禹州…');
-    const page=await fetch(m.page.f,{credentials:'omit'});
-    if(!page.ok)throw Error();
-    let data;
-    if(page.body&&page.body.getReader){
-      const reader=page.body.getReader();
-      data=new Uint8Array(m.page.n);
-      let offset=0;
-      for(;;){
-        const {done,value}=await reader.read();
-        if(done)break;
-        data.set(value,offset);offset+=value.byteLength;
-        $('progress').value=offset/data.length;
+// The lock page (lock39.py puts it here as index.html). Everything of the game is in e/*.bin: cut into pieces, packed (gzip), then encrypted (AES-256-GCM). The key is PBKDF2-SHA256 of the
+// password (letters and digits only, lower case) with the salt and the number of rounds in m.json. The right password, or a key remembered on this device, opens the pieces; put together they are the
+// page, which is written over this one. All names stay inside this function: the game's own names must not meet any of ours.
+(function () {
+  'use strict';
+  var KEY = 'rm-site-k', POOL = 3;
+  var el = function (id) { return document.getElementById(id); };
+  var subtle = window.crypto && window.crypto.subtle;
+  var man = null;
+  function b64d(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function b64e(u) { var s = ''; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
+  function norm(p) { try { p = p.normalize('NFKC'); } catch (e) {} return p.toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  function put(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  // Phones: an icon on the home screen can open in a window that keeps nothing, so there the remembered key also stands in the address after '#k' (hex). On computers the address stays clean.
+  var PHONE = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS|OpenHarmony/i.test(navigator.userAgent || '') ||
+    (/Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1);
+  function hexe(u) { var s = ''; for (var i = 0; i < u.length; i++) s += (u[i] < 16 ? '0' : '') + u[i].toString(16); return s; }
+  function hexd(s) { var u = new Uint8Array(s.length / 2); for (var i = 0; i < u.length; i++) u[i] = parseInt(s.substr(2 * i, 2), 16); return u; }
+  function address(h) { try { history.replaceState(null, '', location.pathname + location.search + h); } catch (e) {} }
+  function keep(raw) { put(KEY, b64e(raw)); if (PHONE) address('#k' + hexe(raw)); }
+  function forget() { put(KEY, null); if (/^#k/.test(location.hash || '')) address(''); }
+  function showForm() { el('ld').hidden = true; el('f').hidden = false; try { el('pw').focus(); } catch (e) {} }
+  function showLoad(t) { el('f').hidden = true; el('ld').hidden = false; el('st').textContent = t; }
+  function fail(err) {
+    showLoad('');
+    el('msg2').textContent = '没有打开，请检查网络后刷新页面';
+    if (window.console) console.error(err);
+  }
+  function manifest() {
+    if (man) return Promise.resolve(man);
+    // never from a cache, neither the browser's nor the server's: after an update the names of the pieces are others
+    return fetch('m.json?' + Date.now(), { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('m.json ' + r.status);
+      return r.json();
+    }).then(function (m) { man = m; return m; });
+  }
+  function check(key, m) {
+    return subtle.decrypt({ name: 'AES-GCM', iv: b64d(m.chk.iv) }, key, b64d(m.chk.ct)).then(function () { return true; }, function () { return false; });
+  }
+  function derive(pw, m) {
+    return subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']).then(function (base) {
+      return subtle.deriveKey({ name: 'PBKDF2', salt: b64d(m.salt), iterations: m.it, hash: 'SHA-256' }, base,
+        { name: 'AES-GCM', length: 256 }, true, ['decrypt']);
+    });
+  }
+  function bytes(f, n, onp) {
+    return fetch(f).then(function (r) {
+      if (!r.ok) throw new Error(f + ' ' + r.status);
+      if (!r.body || !r.body.getReader) return r.arrayBuffer().then(function (b) { onp(b.byteLength); return new Uint8Array(b); });
+      var buf = new Uint8Array(n), off = 0, rd = r.body.getReader();
+      function pump() {
+        return rd.read().then(function (x) {
+          if (x.done) return off === buf.length ? buf : buf.subarray(0, off);
+          var c = x.value;
+          if (off + c.length > buf.length) { var nb = new Uint8Array(Math.max(buf.length * 2, off + c.length)); nb.set(buf.subarray(0, off)); buf = nb; }
+          buf.set(c, off); off += c.length; onp(c.length);
+          return pump();
+        });
       }
-      if(offset!==data.length)throw Error();
-    }else data=new Uint8Array(await page.arrayBuffer());
-    if(data.length!==m.page.n)throw Error();
-    const raw=await open(key,m.page.iv,data);
-    show('正在打开…');
-    const stream=new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'));
-    const html=await new Response(stream).text();
-    if(!html.startsWith('<!doctype html>'))throw Error();
-    if(remember&&!saved)save(btoa(String.fromCharCode(...new Uint8Array(await api.exportKey('raw',key)))));
-    if(!remember)save(null);
-    document.open();document.write(html);document.close();
-  }catch{alertUser('加载失败，请检查网络并刷新后重试')}
-}
-$('gate').addEventListener('submit',e=>{e.preventDefault();if(!$('go').disabled)enter(null)});
-if(!window.crypto?.subtle||!window.DecompressionStream){alertUser('请用新版 Safari、Chrome 或 Edge 打开');$('go').disabled=true;return}
-let saved=null;
-try{saved=localStorage.getItem(storage)}catch{}
-if(saved)enter(saved);
+      return pump();
+    });
+  }
+  // The encrypted pieces stay in this browser. A piece is named after what is in it: one that is here once is the same for ever, so after an update only the pieces that changed come over the net.
+  // What is kept is as encrypted as on the server. A piece that does not open is fetched again; pieces that the list no longer names go. A browser that keeps nothing (private window, full disk) loads as before.
+  var BOX = null, named = {}, puts = [];
+  function box() { if (!BOX) BOX = (window.caches ? caches.open('rm-parts ' + location.pathname) : Promise.resolve(null)).then(null, function () { return null; }); return BOX; }
+  function slot(f) { return location.origin + '/rm-part/' + f.split('/').pop(); }
+  function stored(f, n, onp, net) {
+    var s = slot(f); named[s] = 1;
+    return box().then(function (c) {
+      if (!c || net) return null;
+      return caches.match(s).then(function (r) { return r ? r.arrayBuffer() : null; }).then(function (b) { return b && b.byteLength === n ? new Uint8Array(b) : null; }, function () { return null; });
+    }).then(function (b) {
+      if (b) { onp(n); return b; }
+      return bytes(f, n, onp).then(function (u) {
+        if (u.length === n) puts.push(box().then(function (c) { return c && c.put(s, new Response(new Blob([u]))); }).then(null, function () {}));
+        return u;
+      });
+    });
+  }
+  function tidy() {      // all parts are here: the new ones are written down (at most two seconds), what is not named any more goes
+    return Promise.race([Promise.all(puts), new Promise(function (r) { setTimeout(r, 2000); })]).then(box).then(function (c) {
+      return c && c.keys().then(function (ks) { ks.forEach(function (k) { if (!named[k.url]) c.delete(k); }); });
+    }).then(null, function () {});
+  }
+  function run(key, m) {
+    showLoad('正在加载… 0%');
+    var items = m.page, total = 0, got = 0, got1 = [], next = 0;
+    items.forEach(function (d) { total += d.n; });
+    function onp(k) {
+      got += k;
+      var p = Math.min(1, got / total);
+      el('bar').style.width = (p * 100).toFixed(1) + '%';
+      el('st').textContent = '正在加载… ' + Math.round(p * 100) + '%';
+    }
+    function one(i) {
+      var d = items[i];
+      function opened(net) {
+        return stored(d.f, d.n, onp, net).then(function (ct) { return subtle.decrypt({ name: 'AES-GCM', iv: b64d(d.iv) }, key, ct); });
+      }
+      return opened(false).then(null, function () { return opened(true); }).then(function (pt) {
+        return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+      }).then(function (pt) { got1[i] = pt; });
+    }
+    function worker() { return next >= items.length ? Promise.resolve() : one(next++).then(worker); }
+    var ws = [];
+    for (var i = 0; i < POOL; i++) ws.push(worker());
+    return Promise.all(ws).then(tidy).then(function () {
+      el('st').textContent = '正在打开…';
+      return new Blob(got1).text();
+    }).then(function (html) {
+      got1 = null;
+      if (html.length !== m.len || html.slice(0, 15) !== '<!doctype html>') throw new Error('not whole');
+      setTimeout(function () { document.open(); document.write(html); document.close(); html = null; }, 30);
+    });
+  }
+  el('f').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var pw = norm(el('pw').value);
+    if (!pw) return;
+    el('go').disabled = true; el('go').textContent = '请稍候…'; el('msg').textContent = '';
+    function again(t) { showForm(); el('go').disabled = false; el('go').textContent = '进入'; el('msg').textContent = t; }
+    manifest().then(function (m) {
+      return derive(pw, m).then(function (key) {
+        return check(key, m).then(function (ok) {
+          if (!ok) { again('密码不对，再试一次'); return; }
+          if (!el('rem').checked) return run(key, m);
+          return subtle.exportKey('raw', key).then(function (raw) { keep(new Uint8Array(raw)); return run(key, m); });
+        });
+      });
+    }).catch(function (err) { again('没有打开，请检查网络后再试'); if (window.console) console.error(err); });
+  });
+  if (!subtle || !window.fetch || !window.TextDecoder || !window.Promise || !window.DecompressionStream) {
+    showForm(); el('go').disabled = true;
+    el('msg').textContent = '这个浏览器太旧，打不开，请换新版的 Chrome、Edge 或 Safari';
+    return;
+  }
+  // the key from the address (an icon on a phone's home screen) or remembered by this browser
+  var hk = /^#k([0-9a-f]{64})$/.exec(location.hash || ''), saved = get(KEY), raw = null;
+  if (hk) raw = hexd(hk[1]);
+  else if (saved) { try { raw = b64d(saved); } catch (e) { raw = null; } }
+  if (!raw) { showForm(); return; }
+  manifest().then(function (m) {
+    return subtle.importKey('raw', raw, { name: 'AES-GCM' }, true, ['decrypt']).then(null, function () { return null; }).then(function (key) {
+      if (!key) { forget(); showForm(); return; }
+      return check(key, m).then(function (ok) {
+        if (!ok) { forget(); showForm(); return; }            // (the password was changed)
+        keep(raw);
+        return run(key, m);
+      });
+    });
+  }).catch(fail);
 })();
 </script>
 </body>
